@@ -5,7 +5,7 @@ main { min-height: 100svh; max-width: 760px; margin: 0 auto; padding: 18px 20px 
 p { margin: 0; }
 .name { font-weight: 700; }
 h1 { margin: 10px 0 0; font-size: clamp(27px, 5vw, 42px); line-height: 1.1; font-weight: 600; text-wrap: balance; }
-.hang { position: relative; margin: 66px auto 26px; width: min(100%, 520px); perspective: 1100px; transform-origin: 50% -50px; }
+.hang { position: relative; margin: 76px auto 26px; width: min(100%, 520px); perspective: 1100px; transform-origin: 50% -50px; }
 .hang::before { content: ""; position: absolute; left: 50%; top: -38px; width: 54px; height: 54px; border: solid var(--card); border-width: 4px 0 0 4px; transform: translateX(-50%) rotate(45deg) skew(24deg, 24deg); }
 .sign { position: relative; height: clamp(150px, 27svh, 230px); transform-style: preserve-3d; transition: transform 600ms cubic-bezier(.3, .7, .2, 1); }
 .sign.turned { transform: rotateX(180deg); }
@@ -27,4 +27,15 @@ button:active { transform: scale(.98); }
 .own button { min-height: 48px; }
 footer { margin-top: auto; padding-top: 22px; display: grid; gap: 6px; font-size: 16px; }
 summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 6px 0; }
+@media (min-width: 640px) { .name, h1, footer { text-align: center; } }
+@media (min-width: 900px) {
+  main { max-width: 900px; padding-top: 26px; }
+  h1 { font-size: 46px; }
+  .hang { width: 700px; margin-top: 78px; }
+  .sign { height: min(300px, 36svh); }
+  .face { font-size: min(230px, 28svh); }
+  .back { font-size: min(168px, 21svh); }
+  .talk { font-size: 22px; }
+}
+@media (max-width: 899px) and (max-height: 860px) { .talk { min-height: 150px; } footer { padding-top: 10px; gap: 2px; } }
 @media (prefers-reduced-motion: reduce) { .ringing { animation: none; } .sign { transition: none; } }
