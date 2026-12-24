@@ -1,0 +1,32 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; background: #f6f4ef; color: #1c1b19; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 40px; margin: 0 0 4px; letter-spacing: -0.02em; }
+header p { margin: 0; max-width: 60ch; color: #55524c; }
+.headline { margin: 28px 0; padding: 24px; background: #fff; border: 1px solid #e2ded5; border-radius: 12px; }
+.headline h2 { font-size: clamp(28px, 6vw, 48px); line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.02em; }
+.headline p { margin: 4px 0 0; color: #55524c; }
+.headline.off { border-style: dashed; }
+.wrong { color: #b3261e; }
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; background: #fff; border: 1px solid #e2ded5; border-left: 6px solid #b9b4a8; border-radius: 12px; overflow: hidden; }
+.row.open { border-left-color: #1e7d3c; }
+.row.closed { border-left-color: #b3261e; }
+.side { padding: 16px; display: grid; gap: 6px; align-content: start; }
+.side.call { border-left: 1px solid #e2ded5; background: #fcfbf8; }
+.who { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #7a766d; }
+h3 { margin: 0; font-size: 18px; }
+.addr { font-size: 14px; color: #6b675f; }
+.badge { display: inline-block; padding: 1px 10px; border-radius: 999px; font-weight: 600; font-size: 14px; color: #fff; background: #7a766d; }
+.badge.open { background: #1e7d3c; }
+.badge.closed { background: #b3261e; }
+.badge.wait { background: #fff; color: #55524c; border: 1px dashed #7a766d; }
+blockquote { margin: 4px 0; font-size: 18px; }
+audio { width: 100%; }
+pre { white-space: pre-wrap; font: 14px/1.5 ui-monospace, Menlo, monospace; margin: 8px 0 0; }
+a { color: #1a4fb4; font-size: 14px; }
+footer { margin-top: 32px; font-size: 14px; color: #6b675f; max-width: 70ch; }
+@media (max-width: 640px) {
+  .row { grid-template-columns: 1fr; }
+  .side.call { border-left: 0; border-top: 1px solid #e2ded5; }
+}
