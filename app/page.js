@@ -52,7 +52,7 @@ export default function Page() {
   const wrong = results.filter((r) => r === 'closed').length;
   return (
     <main>
-      <p className="name">Actually Open</p>
+      <p className="name"><b>Actually Open</b> phones places to ask if they are really open.</p>
       <h1>You work at a {place} on Christmas Day{step === 'ringing' ? '. The phone is ringing.' : '.'}</h1>
 
       <div className={`hang ${step}`} aria-live="polite">
@@ -63,7 +63,7 @@ export default function Page() {
       </div>
 
       <section className="talk">
-        {step === 'ringing' && <><p>Your online listing says open. Is it right?</p><div className="row"><button className="go" onClick={pickUp}>Pick up the phone</button><button className="plain" onClick={noAnswer}>Let it ring</button></div></>}
+        {step === 'ringing' && <><p>Your listing says open.</p><div className="row"><button className="go" onClick={pickUp}>Pick up the phone</button><button className="plain" onClick={noAnswer}>Let it ring</button></div></>}
         {step === 'asking' && <><p className="said">{line}</p><div className="row"><button className="plain" onClick={() => { run.current += 1; hush(); setStep('answer'); }}>Skip to your answer</button></div></>}
         {step === 'answer' && (
           <>
@@ -90,7 +90,7 @@ export default function Page() {
       <footer>
         <p>Demo. No real business is called.</p>
         <details>
-          <summary>{key ? 'Voice: ElevenLabs' : 'Use an ElevenLabs voice'}</summary>
+          <summary>{key ? 'Voice: ElevenLabs' : 'Change the voice'}</summary>
           <form className="own" onSubmit={useKey}>
             <label htmlFor="key">Your ElevenLabs API key. It stays in this tab and goes only to ElevenLabs.</label>
             <span><input id="key" type="password" value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" /><button className="plain">Use it</button></span>
