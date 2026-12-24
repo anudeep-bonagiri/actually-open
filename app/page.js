@@ -88,7 +88,7 @@ export default function Page() {
       </section>
 
       <footer>
-        <p>A demo with made-up places. No real business is called.</p>
+        <p>Demo. No real business is called.</p>
         <details>
           <summary>{key ? 'Voice: ElevenLabs' : 'Use an ElevenLabs voice'}</summary>
           <form className="own" onSubmit={useKey}>
