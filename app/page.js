@@ -1,122 +1,103 @@
-import { readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { tally, pinFor } from '../lib/verdict.mjs';
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { heard } from '../lib/heard.mjs';
+import { fetchClip, hush, speak } from './voice.js';
 
-const PIN = {
-  open: { label: 'Confirmed open', cls: 'open' },
-  closed: { label: 'Closed', cls: 'closed' },
-  no_answer: { label: 'No answer', cls: 'none' },
-  unsure: { label: 'Answered, not clear', cls: 'none' },
-  not_called: { label: 'Not called yet', cls: 'wait' },
+const PLACES = ['taco place', 'pharmacy', 'noodle shop'];
+const ASK = 'Hi, this is an automated call from Actually Open. Are you open today, Christmas Day?';
+const BYE = { open: "Thank you. I'll keep your sign on open.", closed: "Thank you. I'll change your listing to closed.", unsure: "Thank you. I'll mark this one as not clear." };
+const SIGN = { listed: 'Open', open: 'Open', closed: 'Closed', unsure: 'Not clear', none: 'No answer' };
+const RESULT = {
+  open: 'The listing was right.', closed: 'The listing was wrong, and now it says closed.',
+  unsure: 'That was not a clear yes or no, so nobody guesses.', none: 'Nobody picked up. That is never counted as closed.',
 };
-// Closed first: those are the ones Google got wrong.
-const ORDER = ['closed', 'open', 'unsure', 'no_answer', 'not_called'];
-
-function loadData() {
-  const file = join(process.cwd(), 'data', 'places.json');
-  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
-}
-
-function Headline({ data, t }) {
-  if (!data) {
-    return (
-      <section className="headline off">
-        <h2>Not connected</h2>
-        <p>The list of places has not been built. Google Places is not connected yet, so there is nothing to show.</p>
-        <p>No calls have been made. Nothing on this page is sample data.</p>
-      </section>
-    );
-  }
-  if (t.called === 0) {
-    return (
-      <section className="headline off">
-        <h2>Called 0.</h2>
-        <p>
-          Google lists {t.listed} places as open on Christmas Day. No calls have been made yet. The voice agent is not
-          connected.
-        </p>
-      </section>
-    );
-  }
-  return (
-    <section className="headline">
-      <h2>
-        Called {t.called}. <span className="wrong">Google was wrong about {t.googleWrong}.</span>
-      </h2>
-      <p>
-        {t.confirmedOpen} confirmed open. {t.closed} closed. {t.noAnswer} no answer. {t.unsure} answered but not clear.
-        {t.listed > t.called ? ` ${t.listed - t.called} not called yet.` : ''}
-      </p>
-    </section>
-  );
-}
-
-function Row({ place }) {
-  const pin = pinFor(place);
-  const call = place.call;
-  return (
-    <li className={`row ${PIN[pin].cls}`}>
-      <div className="side google">
-        <div className="who">Google says</div>
-        <h3>{place.name}</h3>
-        <div className="addr">{place.address}</div>
-        <div>
-          <span className="badge open">Open</span> Dec 25, {place.google.text}
-          {place.google.special ? ' (holiday hours)' : ''}
-        </div>
-        {place.mapsUrl ? (
-          <a href={place.mapsUrl} target="_blank" rel="noreferrer">
-            See the Google listing
-          </a>
-        ) : null}
-      </div>
-      <div className="side call">
-        <div className="who">The phone call says</div>
-        <div>
-          <span className={`badge ${PIN[pin].cls}`}>{PIN[pin].label}</span>
-        </div>
-        {call?.quote ? <blockquote>&ldquo;{call.quote}&rdquo;</blockquote> : null}
-        {call?.audio ? <audio controls preload="none" src={call.audio} /> : null}
-        {call && pin !== 'not_called' && !call.audio ? <div className="addr">No recording for this call.</div> : null}
-        {call?.transcript ? (
-          <details>
-            <summary>Read the call</summary>
-            <pre>{call.transcript}</pre>
-          </details>
-        ) : null}
-        {call?.calledAt ? (
-          <div className="addr">Called {new Date(call.calledAt).toLocaleString('en-US', { timeZone: 'America/Chicago' })} CT</div>
-        ) : null}
-      </div>
-    </li>
-  );
-}
 
 export default function Page() {
-  const data = loadData();
-  const places = data?.places ?? [];
-  const t = tally(places);
-  const sorted = [...places].sort((a, b) => ORDER.indexOf(pinFor(a)) - ORDER.indexOf(pinFor(b)));
+  const [at, setAt] = useState(0);
+  const [step, setStep] = useState('ringing');
+  const [line, setLine] = useState('');
+  const [results, setResults] = useState([]);
+  const [own, setOwn] = useState('');
+  const [draft, setDraft] = useState('');
+  const [key, setKey] = useState('');
+  const [note, setNote] = useState('');
+  const run = useRef(0);
+  const place = PLACES[at];
+  const verdict = results[at];
+
+  useEffect(() => { window.speechSynthesis?.getVoices(); return hush; }, []);
+
+  const say = async (text) => {
+    const mine = ++run.current;
+    setLine(text);
+    const problem = await speak(text, key);
+    if (mine !== run.current) return false;
+    if (problem) { setNote(problem); setKey(''); }
+    return true;
+  };
+  const pickUp = async () => { setStep('asking'); if (await say(ASK)) setStep('answer'); };
+  const finish = (v) => { setResults((r) => { const n = [...r]; n[at] = v; return n; }); setStep('done'); };
+  const answer = (text) => { if (!text.trim()) return; const v = heard(text); setOwn(''); finish(v); void say(BYE[v]); };
+  const noAnswer = () => { run.current += 1; hush(); setLine(''); finish('none'); };
+  const next = () => { run.current += 1; hush(); setLine(''); setStep('ringing'); if (at + 1 < PLACES.length) setAt(at + 1); else { setAt(0); setResults([]); } };
+  const useKey = async (e) => {
+    e.preventDefault();
+    const k = draft.trim();
+    if (!k) return;
+    setNote('Checking the key.');
+    try { await fetchClip('Hello.', k); setKey(k); setDraft(''); setNote('ElevenLabs voice is on.'); } catch (x) { setNote(x.message?.startsWith('ElevenLabs') ? x.message : 'ElevenLabs could not be reached.'); }
+  };
+
+  const last = at === PLACES.length - 1;
+  const wrong = results.filter((r) => r === 'closed').length;
   return (
     <main>
-      <header>
-        <h1>Actually Open</h1>
-        <p>
-          San Antonio, Christmas Day 2026.{' '}
-          {t.called > 0
-            ? 'Google lists these places as open. An automated voice agent phoned each one once and asked. Every answer is here with its recording.'
-            : 'The plan: take the places Google lists as open, have an automated voice agent phone each one once, and show every answer here with its recording.'}
-        </p>
-      </header>
-      <Headline data={data} t={t} />
-      <ul className="rows">
-        {sorted.map((p) => (
-          <Row key={p.id} place={p} />
-        ))}
-      </ul>
+      <p className="name">Actually Open</p>
+      <h1>You work at a {place} on Christmas Day{step === 'ringing' ? '. The phone is ringing.' : '.'}</h1>
+
+      <div className={`hang ${step}`} aria-live="polite">
+        <div className={`sign ${verdict && verdict !== 'open' ? 'turned' : ''}`}>
+          <span className="face front">Open</span>
+          <span className="face back">{SIGN[verdict] ?? 'Closed'}</span>
+        </div>
+      </div>
+
+      <section className="talk">
+        {step === 'ringing' && <><p>Your online listing says open. Is it right?</p><div className="row"><button className="go" onClick={pickUp}>Pick up the phone</button><button className="plain" onClick={noAnswer}>Let it ring</button></div></>}
+        {step === 'asking' && <><p className="said">{line}</p><div className="row"><button className="plain" onClick={() => { run.current += 1; hush(); setStep('answer'); }}>Skip to your answer</button></div></>}
+        {step === 'answer' && (
+          <>
+            <p className="said">{ASK}</p>
+            <div className="row">
+              <button className="go" onClick={() => answer("No, we're closed till the 27th.")}>&ldquo;No, we&rsquo;re closed till the 27th.&rdquo;</button>
+              <button className="go" onClick={() => answer("Yes, we're open till three.")}>&ldquo;Yes, we&rsquo;re open till three.&rdquo;</button>
+            </div>
+            <form className="own" onSubmit={(e) => { e.preventDefault(); answer(own); }}>
+              <label htmlFor="own">Or say it your way</label>
+              <span><input id="own" value={own} onChange={(e) => setOwn(e.target.value)} autoComplete="off" /><button className="plain">Say it</button></span>
+            </form>
+          </>
+        )}
+        {step === 'done' && (
+          <>
+            <p className="result">{RESULT[verdict]}</p>
+            {last && <p>{results.length} calls. The listing was wrong about {wrong}.</p>}
+            <div className="row"><button className="go" onClick={next}>{last ? 'Start again' : `Next call: a ${PLACES[at + 1]}`}</button></div>
+          </>
+        )}
+      </section>
+
       <footer>
-        A place is never called twice. Google is counted as wrong only when a person on the phone said the place is
-        closed. No answer is never counted as closed.
+        <p>A demo with made-up places. No real business is called.</p>
+        <details>
+          <summary>{key ? 'Voice: ElevenLabs' : 'Use an ElevenLabs voice'}</summary>
+          <form className="own" onSubmit={useKey}>
+            <label htmlFor="key">Your ElevenLabs API key. It stays in this tab and goes only to ElevenLabs.</label>
+            <span><input id="key" type="password" value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" /><button className="plain">Use it</button></span>
+          </form>
+          {key && <button className="plain" onClick={() => { setKey(''); setNote('Back to the browser voice.'); }}>Turn it off</button>}
+        </details>
+        <p role="status">{note}</p>
       </footer>
     </main>
   );

@@ -1,14 +1,12 @@
+import '@fontsource/passion-one/700.css';
+import '@fontsource-variable/familjen-grotesk';
 import './globals.css';
 
 export const metadata = {
-  title: 'Actually Open: San Antonio, Christmas Day',
-  description: 'Places in San Antonio that Google lists as open on Christmas Day, checked by one phone call each.',
+  title: 'Actually Open: is it open on Christmas Day?',
+  description: 'A voice agent phones a place and asks if it is open on Christmas Day. In this demo you pick up the phone.',
 };
 
 export default function RootLayout({ children }) {
-  return (
-    <html lang="en">
-      <body>{children}</body>
-    </html>
-  );
+  return <html lang="en"><body>{children}</body></html>;
 }

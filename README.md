@@ -1,36 +1,27 @@
 # Actually Open
 
-For anyone hungry in San Antonio on Christmas Day: a list of places we phoned, not places Google guessed.
+Online listings say what an owner typed months ago. A phone call says what is true today. Actually Open phones a place, asks if it is open on Christmas Day, and changes the sign to match the answer.
 
-## Status
+Try it: https://anudeepb.tech/hackathon/creators-ai
 
-No calls have been made yet. The services are not connected, so the page shows "Not connected" and no data. Nothing in this repo is sample data.
+In the demo you are the person who picks up. The phone rings, an automated caller asks its one question, and you answer with a button or in your own words. The sign on the door turns over if the listing was wrong. The places are made up and no real business is called.
 
-## What runs today
+## How it works
 
-- `npm test` runs 21 tests on the core rules.
-- `npm run build && npm start` serves the one page. With no data it says "Not connected".
-- `npm run spike` checks Google Places and ElevenLabs. Without keys it prints which keys are missing and exits with an error.
+- `app/voice.js` speaks each line. It uses `speechSynthesis`, the voice built into the browser. If you paste an ElevenLabs API key, it calls the ElevenLabs text to speech endpoint with the `eleven_flash_v2_5` model instead. The key stays in the tab and goes only to ElevenLabs. If the call fails, the page says so and uses the browser voice.
+- `lib/heard.mjs` reads the answer with plain rules and returns open, closed or unsure. "Hold on, let me check" is unsure. It never guesses.
+- No answer is never counted as closed.
 
-## The rules the code follows
+## Run it
 
-- A place gets on the list only if Google's hours for Dec 25 say open and it has a phone number (`lib/hours.mjs`).
-- Each place is phoned at most once. The result is saved after every call (`scripts/call-batch.mjs`).
-- Claude reads the transcript and must quote the exact words the business said. If the quote is not in the transcript, the answer is "not clear" (`lib/verdict.mjs`).
-- Google is counted as wrong only when it listed the place as open and a person on the phone said closed. No answer is never counted as closed.
-- The call list and results live in `data/places.json`. Recordings live in `public/audio/`. The page is built from those files, so it keeps working after Christmas.
+```
+npm install
+npm run dev
+npm test     # 36 tests
+```
 
-## Running the batch (needs keys)
+## Not done yet
 
-Key names are in `.env.example`. Values go in `.env.local`.
+Calling real places. `scripts/` holds the code for that: build a list from Google Places, phone each place once with an ElevenLabs agent, and have Claude quote the words that decide the answer (`lib/verdict.mjs`). It needs keys and has not phoned anyone.
 
-1. `npm run list` asks Google Places for San Antonio places and keeps the ones listed as open on Dec 25.
-2. `npm run calls -- --approved --limit 5` phones up to 5 places that have not been called.
-3. `npm run collect` fetches each transcript and recording and saves the result.
-
-These three steps are written but have not been run against the live services yet. See `docs/PROOF.md` for recorded live runs.
-
-## Not built
-
-- The map. The page is a list for now.
-- Any call triggered by a visitor.
+I built this with help from Claude Code.
