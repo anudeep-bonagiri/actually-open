@@ -1,0 +1,20 @@
+{
+  "name": "actually-open",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test test/*.test.mjs",
+    "spike": "node spike/spike.mjs",
+    "list": "node scripts/build-list.mjs",
+    "calls": "node scripts/call-batch.mjs",
+    "collect": "node scripts/collect-calls.mjs"
+  },
+  "dependencies": {
+    "next": "^15.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
